@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>흥선대원군 단어찾기</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      background: radial-gradient(ellipse at 50% 30%, #2e1405 0%, #0d0400 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 22px 16px 48px;
+      color: #ffd700;
+    }
+
+    /* ── Header ─────────────────────────────── */
+    .header {
+      width: 100%;
+      max-width: 510px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 1.25rem; letter-spacing: 0.04em; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+
+    .badge {
+      font-size: 0.88rem;
+      color: #c4a265;
+      background: rgba(255,215,0,0.08);
+      border: 1px solid #5a3410;
+      padding: 4px 14px;
+      border-radius: 20px;
+    }
+
+    .bgm-btn {
+      width: 36px; height: 36px;
+      background: none;
+      border: 1px solid #5a3410;
+      border-radius: 50%;
+      color: #7a5a30;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .bgm-btn:hover { border-color: #c4a265; color: #c4a265; }
+    .bgm-btn.on   { border-color: #ffd700; color: #ffd700; }
+
+    /* ── Grid ────────────────────────────────── */
+    .grid-wrap {
+      background: #fdf8ee;
+      border: 4px solid #6a3e10;
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: 0 10px 50px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,215,0,0.07);
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(10, 46px);
+      gap: 2px;
+      user-select: none; -webkit-user-select: none;
+    }
+
+    .cell {
+      width: 46px; height: 46px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; font-weight: 700;
+      color: #1a0e00;
+      background: #fdf8ee;
+      border: 1px solid #d8c0a0;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.06s;
+      position: relative;
+    }
+    .cell:hover { background: #fff3c8; }
+    .cell.sel {
+      background: #ffe033 !important;
+      border-color: #b89000 !important;
+      color: #1a0e00 !important;
+      z-index: 2;
+    }
+    .cell.found { color: #fff !important; }
+    .cell.c0 { background:#c0392b !important; border-color:#96281b !important; }
+    .cell.c1 { background:#27ae60 !important; border-color:#1e8449 !important; }
+    .cell.c2 { background:#2471a3 !important; border-color:#1a5276 !important; }
+    .cell.c3 { background:#b7770d !important; border-color:#9a6412 !important; }
+    .cell.c4 { background:#7d3c98 !important; border-color:#6c3483 !important; }
+    .cell.c5 { background:#0e6655 !important; border-color:#0b5345 !important; }
+    .cell.c6 { background:#ca6f1e !important; border-color:#a85b16 !important; }
+    .cell.c7 { background:#1a5276 !important; border-color:#154060 !important; }
+    .cell.c8 { background:#922b21 !important; border-color:#78281f !important; }
+    .cell.c9 { background:#1e8449 !important; border-color:#196f3d !important; }
+
+    /* ── Hint card ───────────────────────────── */
+    .hint-area {
+      margin-top: 18px;
+      width: 100%; max-width: 510px;
+    }
+
+    .hint-card {
+      background: rgba(20,7,0,0.88);
+      border: 2px solid #5a3410;
+      border-radius: 10px;
+      padding: 16px 20px 14px;
+      min-height: 88px;
+      transition: border-color 0.35s, background 0.35s;
+    }
+    .hint-card.done {
+      border-color: #ffd700;
+      background: rgba(28,16,0,0.92);
+    }
+
+    .hint-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .hint-label { font-size: 0.72rem; color: #6a4020; font-weight: bold; letter-spacing: 0.06em; }
+    .hint-check { font-size: 0.9rem; min-width: 52px; text-align: right; }
+
+    .hint-text { font-size: 0.9rem; color: #e0ccaa; line-height: 1.65; }
+
+    .hint-answer {
+      margin-top: 9px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: #ffd700;
+      letter-spacing: 0.12em;
+      display: none;
+    }
+
+    .hint-nav {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 11px;
+    }
+    .hbtn {
+      padding: 6px 18px;
+      background: transparent;
+      border: 1px solid #5a3410;
+      border-radius: 20px;
+      color: #a07040;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .hbtn:hover { border-color: #c4a265; color: #ffd700; background: rgba(255,215,0,0.07); }
+    .hbtn.peek  { border-color: #8a5a20; color: #c4a265; }
+
+    /* ── Toast ───────────────────────────────── */
+    .toast {
+      position: fixed;
+      top: 44%; left: 50%;
+      transform: translate(-50%,-50%) scale(0.82);
+      background: rgba(8,3,0,0.96);
+      color: #ffd700;
+      padding: 13px 32px;
+      border-radius: 12px;
+      font-size: 1.28rem; font-weight: bold;
+      border: 2px solid #ffd700;
+      text-align: center;
+      z-index: 500;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s, transform 0.18s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+
+    /* ── Completion ──────────────────────────── */
+    .veil {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.82);
+      z-index: 900; align-items: center; justify-content: center;
+    }
+    .veil.show { display: flex; }
+    .win-box {
+      background: #0d0400;
+      border: 3px solid #ffd700;
+      border-radius: 16px;
+      padding: 44px 52px;
+      text-align: center;
+    }
+    .win-box h2 { font-size: 2rem; margin-bottom: 10px; }
+    .win-box p  { font-size: 0.9rem; color: #c4a265; line-height: 1.7; margin-bottom: 22px; }
+    .win-box button {
+      padding: 10px 32px;
+      background: #6a3e10; color: #ffd700;
+      border: none; border-radius: 8px;
+      font-size: 1rem; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .win-box button:hover { background: #4a2a08; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>흥선대원군 단어찾기</h1>
+  <div class="header-right">
+    <span class="badge" id="prog">0 / 10</span>
+    <button class="bgm-btn" id="bgmBtn" onclick="toggleBGM()" title="BGM 켜기/끄기">♪</button>
+  </div>
+</div>
+
+<div class="grid-wrap">
+  <div id="grid"></div>
+</div>
+
+<div class="hint-area">
+  <div class="hint-card" id="hCard">
+    <div class="hint-top">
+      <span class="hint-label" id="hLabel">단서 1 / 10</span>
+      <span class="hint-check" id="hCheck"></span>
+    </div>
+    <div class="hint-text" id="hText"></div>
+    <div class="hint-answer" id="hAnswer"></div>
+  </div>
+  <div class="hint-nav">
+    <button class="hbtn" onclick="navHint(-1)">◀ 이전</button>
+    <button class="hbtn peek" onclick="peekAnswer()">단어 보기</button>
+    <button class="hbtn" onclick="navHint(+1)">다음 ▶</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="veil" id="veil">
+  <div class="win-box">
+    <h2>완료!</h2>
+    <p>흥선대원군 시기의<br>역사 용어를 모두 찾았습니다!</p>
+    <button onclick="location.reload()">다시 하기</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════
+const SIZE = 10;
+
+const DATA = [
+  { word: '흥선대원군', hint: '고종의 아버지. 안동 김씨 세도정치를 종식시키고 강력한 왕권 강화 정책을 펼쳤다.' },
+  { word: '경복궁',     hint: '임진왜란 이후 불타 없어진 조선의 법궁. 중건에 막대한 비용이 들어 백성의 원성을 샀다.' },
+  { word: '척화비',     hint: '"서양 오랑캐가 침범할 때 싸우지 않으면 화친이다." 이를 경고하기 위해 전국에 세운 비석.' },
+  { word: '병인양요',   hint: '1866년, 천주교 박해를 빌미로 프랑스 함대가 강화도를 침략한 사건.' },
+  { word: '신미양요',   hint: '1871년, 제너럴셔먼호 사건을 빌미로 미국 함대가 강화도를 공격한 사건.' },
+  { word: '서원철폐',   hint: '양반 세력의 근거지이자 민폐의 온상이 된 전국의 사설 교육기관을 대부분 없앤 조치.' },
+  { word: '당백전',     hint: '경복궁 중건 비용 마련을 위해 발행한 고액 동전. 극심한 물가 폭등을 초래했다.' },
+  { word: '강화도',     hint: '병인양요와 신미양요가 모두 일어난 섬. 서울로 가는 바닷길의 전략 요충지.' },
+  { word: '쇄국정책',   hint: '서양 열강의 통상 요구를 거부하고 문호를 굳게 닫은 대외 정책.' },
+  { word: '고종',       hint: '12세에 왕위에 오른 조선의 26대 왕. 흥선대원군의 친아들.' },
+];
+
+const DIRS   = [[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+const FILLER = '가강개거경고관국기나남다당대도동란명무민발백병산서성세소수시아안양왕원이인일조주진천청충통한해황흥선쇄철척신삼'.split('');
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let grid = [], wordPos = {}, foundSet = new Set(), cellEls = [], foundColor = {};
+let dragging = false, dragStart = null, selCells = [];
+let hintIdx = 0, peeking = false;
+
+// ══════════════════════════════════════════
+//  PLACEMENT
+// ══════════════════════════════════════════
+function initGame() {
+  grid = Array.from({length: SIZE}, () => Array(SIZE).fill(''));
+  wordPos = {}; foundSet = new Set(); foundColor = {};
+
+  [...DATA].sort((a,b) => [...b.word].length - [...a.word].length)
+           .forEach(d => place(d.word));
+  fill();
+  buildGrid();
+  renderHint();
+}
+
+function place(word) {
+  const ch = [...word], len = ch.length;
+  const dirs = [...DIRS].sort(() => Math.random() - 0.5);
+  for (let att = 0; att < 2000; att++) {
+    const [dr, dc] = dirs[att % 8];
+    const rMin = dr < 0 ? len-1 : 0, rMax = dr > 0 ? SIZE-len : SIZE-1;
+    const cMin = dc < 0 ? len-1 : 0, cMax = dc > 0 ? SIZE-len : SIZE-1;
+    if (rMin > rMax || cMin > cMax) continue;
+    const r = rMin + Math.floor(Math.random() * (rMax-rMin+1));
+    const c = cMin + Math.floor(Math.random() * (cMax-cMin+1));
+    let ok = true;
+    for (let i = 0; i < len; i++) {
+      const g = grid[r+dr*i][c+dc*i];
+      if (g && g !== ch[i]) { ok = false; break; }
+    }
+    if (!ok) continue;
+    const pos = [];
+    for (let i = 0; i < len; i++) {
+      grid[r+dr*i][c+dc*i] = ch[i];
+      pos.push({r: r+dr*i, c: c+dc*i});
+    }
+    wordPos[word] = pos;
+    return;
+  }
+}
+
+function fill() {
+  for (let r = 0; r < SIZE; r++)
+    for (let c = 0; c < SIZE; c++)
+      if (!grid[r][c])
+        grid[r][c] = FILLER[Math.floor(Math.random() * FILLER.length)];
+}
+
+// ══════════════════════════════════════════
+//  GRID RENDER
+// ══════════════════════════════════════════
+function buildGrid() {
+  const el = document.getElementById('grid');
+  el.innerHTML = '';
+  cellEls = Array.from({length: SIZE}, () => Array(SIZE).fill(null));
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      d.textContent = grid[r][c];
+      d.dataset.r = r; d.dataset.c = c;
+      const ci = foundColor[`${r},${c}`];
+      if (ci !== undefined) d.classList.add('found', `c${ci}`);
+      d.addEventListener('mousedown', onDown);
+      d.addEventListener('mouseover', onOver);
+      d.addEventListener('touchstart', onTStart, {passive: false});
+      d.addEventListener('touchmove',  onTMove,  {passive: false});
+      el.appendChild(d);
+      cellEls[r][c] = d;
+    }
+  }
+}
+
+// ══════════════════════════════════════════
+//  DRAG / TOUCH
+// ══════════════════════════════════════════
+function onDown(e) {
+  e.preventDefault();
+  dragging = true;
+  dragStart = cell(e.currentTarget);
+  setSel([dragStart]);
+}
+function onOver(e) {
+  if (!dragging) return;
+  setSel(line(dragStart, cell(e.currentTarget)));
+}
+function onTStart(e) {
+  e.preventDefault();
+  const el = ptEl(e.touches[0]);
+  if (!el) return;
+  dragging = true; dragStart = cell(el); setSel([dragStart]);
+}
+function onTMove(e) {
+  e.preventDefault();
+  if (!dragging) return;
+  const el = ptEl(e.touches[0]);
+  if (el) setSel(line(dragStart, cell(el)));
+}
+function endDrag() {
+  if (!dragging) return;
+  dragging = false; check(selCells); clearSel();
+}
+document.addEventListener('mouseup', endDrag);
+document.addEventListener('touchend', endDrag);
+
+function ptEl(t) {
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  return el?.classList.contains('cell') ? el : null;
+}
+function cell(el) { return {r: +el.dataset.r, c: +el.dataset.c}; }
+
+// ══════════════════════════════════════════
+//  LINE SNAP  (8 directions)
+// ══════════════════════════════════════════
+function line(a, b) {
+  const dr = b.r-a.r, dc = b.c-a.c;
+  if (!dr && !dc) return [a];
+  const ar = Math.abs(dr), ac = Math.abs(dc);
+  let sr, sc, steps;
+  if      (!dr)   { sr=0;          sc=dc>0?1:-1; steps=ac; }
+  else if (!dc)   { sr=dr>0?1:-1; sc=0;           steps=ar; }
+  else if (ar===ac){ sr=dr>0?1:-1; sc=dc>0?1:-1; steps=ar; }
+  else {
+    const rat = ar/ac;
+    if      (rat < 0.4142) { sr=0;          sc=dc>0?1:-1; steps=ac; }
+    else if (rat > 2.4142) { sr=dr>0?1:-1; sc=0;           steps=ar; }
+    else                   { sr=dr>0?1:-1; sc=dc>0?1:-1; steps=Math.max(ar,ac); }
+  }
+  const cells = [];
+  for (let i=0; i<=steps; i++) {
+    const nr=a.r+sr*i, nc=a.c+sc*i;
+    if (nr>=0&&nr<SIZE&&nc>=0&&nc<SIZE) cells.push({r:nr,c:nc});
+  }
+  return cells;
+}
+
+// ══════════════════════════════════════════
+//  SELECTION
+// ══════════════════════════════════════════
+function setSel(cells) {
+  clearSel(false);
+  selCells = cells;
+  for (const {r,c} of cells)
+    if (foundColor[`${r},${c}`] === undefined) cellEls[r][c].classList.add('sel');
+}
+function clearSel(reset=true) {
+  for (const {r,c} of selCells) cellEls[r]?.[c]?.classList.remove('sel');
+  if (reset) { selCells = []; dragStart = null; }
+}
+
+// ══════════════════════════════════════════
+//  WORD CHECK
+// ══════════════════════════════════════════
+function check(cells) {
+  if (!cells || cells.length < 2) return;
+  for (let wi = 0; wi < DATA.length; wi++) {
+    const word = DATA[wi].word;
+    if (foundSet.has(word)) continue;
+    const pos = wordPos[word];
+    if (!pos || pos.length !== cells.length) continue;
+    const fwd = cells.every((c,i) => c.r===pos[i].r && c.c===pos[i].c);
+    const bwd = cells.every((c,i) => c.r===pos[pos.length-1-i].r && c.c===pos[pos.length-1-i].c);
+    if (!fwd && !bwd) continue;
+
+    foundSet.add(word);
+    pos.forEach(({r,c}) => {
+      foundColor[`${r},${c}`] = wi;
+      const el = cellEls[r][c];
+      el.classList.add('found', `c${wi}`);
+      el.classList.remove('sel');
+    });
+    document.getElementById('prog').textContent = `${foundSet.size} / ${DATA.length}`;
+    showToast(`"${word}" 발견!`);
+    if (hintIdx === wi) renderHint();          // refresh if on that hint
+    if (foundSet.size === DATA.length)
+      setTimeout(() => document.getElementById('veil').classList.add('show'), 700);
+    return;
+  }
+}
+
+// ══════════════════════════════════════════
+//  HINT
+// ══════════════════════════════════════════
+function renderHint() {
+  const d = DATA[hintIdx];
+  const done = foundSet.has(d.word);
+  document.getElementById('hLabel').textContent = `단서 ${hintIdx+1} / ${DATA.length}`;
+  document.getElementById('hText').textContent  = d.hint;
+  document.getElementById('hCheck').textContent = done ? '✅ 발견!' : '';
+  document.getElementById('hCard').className    = 'hint-card' + (done ? ' done' : '');
+
+  const ans = document.getElementById('hAnswer');
+  if (done || peeking) {
+    ans.style.display = 'block';
+    ans.textContent   = `정답: ${d.word}`;
+  } else {
+    ans.style.display = 'none';
+  }
+}
+
+function navHint(dir) {
+  hintIdx = (hintIdx + dir + DATA.length) % DATA.length;
+  peeking = false;
+  renderHint();
+}
+
+function peekAnswer() {
+  peeking = !peeking;
+  renderHint();
+}
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+let toastTm;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTm);
+  toastTm = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+// ══════════════════════════════════════════
+//  BGM  — Korean pentatonic ambient
+// ══════════════════════════════════════════
+let bgmInst = null, bgmOn = false;
+
+function toggleBGM() {
+  const btn = document.getElementById('bgmBtn');
+  if (bgmOn) {
+    bgmInst?.stop(); bgmInst = null; bgmOn = false;
+    btn.classList.remove('on');
+  } else {
+    bgmInst = new AmbientBGM();
+    bgmInst.start();
+    bgmOn = true;
+    btn.classList.add('on');
+  }
+}
+
+class AmbientBGM {
+  // A minor pentatonic: A3 C4 D4 E4 G4 A4 C5 E5
+  static F = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 659.25];
+
+  // [pitch_idx, duration_sec, velocity]
+  static SEQ = [
+    [4,0.80,0.48],[3,0.40,0.36],[2,0.80,0.42],[1,0.40,0.32],[0,1.60,0.50],
+    [2,0.40,0.30],[3,0.40,0.34],[4,0.80,0.46],[6,0.40,0.40],[5,1.20,0.55],
+    [4,0.40,0.36],[3,0.40,0.33],[2,0.80,0.40],[1,0.40,0.30],[0,1.60,0.48],
+    [0,0.40,0.27],[2,0.40,0.32],[4,0.80,0.40],[3,0.40,0.34],[1,1.20,0.46],
+    [2,0.40,0.29],[4,0.40,0.34],[5,0.80,0.46],[4,0.40,0.36],[2,0.40,0.32],
+    [1,0.80,0.38],[0,2.00,0.50],
+    [5,0.40,0.30],[6,0.40,0.34],[7,0.80,0.44],[6,0.40,0.38],[5,0.40,0.34],
+    [4,0.80,0.40],[3,0.40,0.32],[2,0.40,0.30],[1,0.80,0.36],[0,2.40,0.50],
+  ];
+
+  constructor() {
+    this.ctx = null; this.master = null;
+    this.drones = []; this.playing = false;
+    this.timer = null; this.next = 0; this.idx = 0;
+  }
+
+  start() {
+    this.ctx    = new (window.AudioContext || window.webkitAudioContext)();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.30;
+
+    // Short delay (gives space/reverb feel)
+    const dly = this.ctx.createDelay(1.2);
+    dly.delayTime.value = 0.30;
+    const dg  = this.ctx.createGain();
+    dg.gain.value = 0.20;
+    dly.connect(dg); dg.connect(dly); dg.connect(this.master);
+    this._dly = dly;
+
+    this.master.connect(this.ctx.destination);
+    this.playing = true;
+    this.next    = this.ctx.currentTime + 0.08;
+    this._drone();
+    this._pump();
+  }
+
+  _pump() {
+    if (!this.playing) return;
+    while (this.next < this.ctx.currentTime + 0.45) this._note();
+    this.timer = setTimeout(() => this._pump(), 90);
+  }
+
+  _note() {
+    const seq = AmbientBGM.SEQ;
+    const [pi, dur, vel] = seq[this.idx % seq.length];
+    const f = AmbientBGM.F[pi], t = this.next;
+
+    // Primary: triangle (soft, warm)
+    const o1 = this.ctx.createOscillator();
+    o1.type = 'triangle'; o1.frequency.setValueAtTime(f, t);
+
+    // Octave overtone (faint, adds shimmer)
+    const o2 = this.ctx.createOscillator();
+    o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2, t);
+    const g2 = this.ctx.createGain(); g2.gain.value = 0.12;
+    o2.connect(g2);
+
+    // Envelope: fast attack, exponential decay (plucked string feel)
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vel, t + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.72);
+
+    o1.connect(g); g2.connect(g);
+    g.connect(this.master);
+    g.connect(this._dly);
+
+    o1.start(t); o1.stop(t + dur);
+    o2.start(t); o2.stop(t + dur);
+
+    this.next += dur;
+    this.idx++;
+  }
+
+  _drone() {
+    // Bass drone: A2 + E3 (low-pass filtered)
+    [[110, 0.07], [164.81, 0.04]].forEach(([f, v]) => {
+      const o  = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const g  = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      lp.type = 'lowpass'; lp.frequency.value = 280;
+      g.gain.value = v;
+      o.connect(lp); lp.connect(g); g.connect(this.master);
+      o.start(); this.drones.push(o);
+    });
+  }
+
+  stop() {
+    this.playing = false;
+    clearTimeout(this.timer);
+    this.drones.forEach(o => { try { o.stop(); } catch(_) {} });
+    this.ctx?.close();
+    this.ctx = null;
+  }
+}
+
+// ══════════════════════════════════════════
+//  START
+// ══════════════════════════════════════════
+initGame();
+</script>
+</body>
+</html>
